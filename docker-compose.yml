@@ -1,0 +1,32 @@
+services:
+  frigate:
+    container_name: frigate
+    privileged: true # This may not be necessary for all setups
+    restart: unless-stopped
+    stop_grace_period: 30s # Allow enough time to shut down the various services
+    image: ghcr.io/blakeblackshear/frigate:stable-tensorrt
+    shm_size: "512mb" # Update for your cameras based on SHM calculation
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all # Use all GPUs
+              capabilities: [gpu]
+    volumes:
+      - /etc/localtime:/etc/localtime:ro # Sync host time
+      - /home/jdn/Data2/Frigate/config:/config # Config file directory
+      - /home/jdn/Data2/Frigate/storage:/media/frigate # Recording storage directory
+      - type: tmpfs # 1GB in-memory filesystem for recording segment storage
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+    ports:
+      - "1984:1984" # Go2RTC Web UI
+      - "8554:8554" # Access RTSP feeds from go2rtc
+      - "8971:8971" # Authenticated UI and API access (default HTTPS)
+      - "8555:8555" # WebRTC over TCP
+      - "8555:8555/udp" # WebRTC over UDP
+    environment:
+      FRIGATE_RTSP_PASSWORD: "Work4MeNow!" # RTSP password — change to your own
+      TZ: "America/Los_Angeles" # Timezone
